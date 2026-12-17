@@ -5,9 +5,10 @@ Zero-library HTML5 Canvas & Vanilla JS animations built from scratch by **[@vibe
 | Demo | Source Code | Live Preview |
 | --- | --- | --- |
 | 3D Christmas Tree | [christmas-tree.html](./christmas-tree.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/christmas-tree.html) |
+| ASCII Love Letter & Rose | [ascii-love-letter.html](./ascii-love-letter.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/ascii-love-letter.html) |
 
 ## How to Run Locally
 
-1. Download or copy [christmas-tree.html](./christmas-tree.html).
+1. Download or copy any `.html` demo file.
 2. Double-click to open in any modern browser (no build step, no dependencies).
-3. Click anywhere on the canvas to replay the animation.
+3. Interact or click on the canvas to trigger / replay the animation.
