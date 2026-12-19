@@ -6,6 +6,7 @@ Zero-library HTML5 Canvas & Vanilla JS animations built from scratch by **[@vibe
 | --- | --- | --- |
 | 3D Christmas Tree | [christmas-tree.html](./christmas-tree.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/christmas-tree.html) |
 | ASCII Love Letter & Rose | [ascii-love-letter.html](./ascii-love-letter.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/ascii-love-letter.html) |
+| 3D Neon Heart Particles | [neon-heart.html](./neon-heart.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/neon-heart.html) |
 
 ## How to Run Locally
 
