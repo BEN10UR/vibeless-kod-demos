@@ -8,6 +8,7 @@ Zero-library HTML5 Canvas & Vanilla JS animations built from scratch by **[@vibe
 | ASCII Love Letter & Rose | [ascii-love-letter.html](./ascii-love-letter.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/ascii-love-letter.html) |
 | 3D Neon Heart Particles | [neon-heart.html](./neon-heart.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/neon-heart.html) |
 | ASCII Flower Bouquet | [ascii-bouquet.html](./ascii-bouquet.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/ascii-bouquet.html) |
+| HAYPERMC Minecraft Intro | [haypermc-intro.html](./haypermc-intro.html) | [Open Live Demo](https://ben10ur.github.io/vibeless-kod-demos/haypermc-intro.html) |
 
 ## How to Run Locally
 
