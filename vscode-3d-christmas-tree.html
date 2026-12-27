@@ -3,1212 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VS Code 3D ASCII Christmas Tree — Pure JS Canvas (@vibelesskod)</title>
+  <title>3D ASCII Yılbaşı Ağacı — @vibelesskod</title>
   <style>
-:root {
-  --bg: #020206;
-  --vsc-bg: #0b0c12;
-  --vsc-title: #10121b;
-  --vsc-sidebar: #0d0f17;
-  --vsc-tab: #121521;
-  --vsc-term: #06070c;
-  --vsc-border: rgba(255, 255, 255, 0.085);
-  --accent: #e11d48;
-  --accent-soft: rgba(225, 29, 72, 0.25);
-  --text: #e5e7eb;
-  --muted: #6b7280;
-}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #020206;
+      color: #f8fafc;
+      font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+    #treeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
 
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: var(--bg);
-  color: var(--text);
-  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
+    .hud-hint, .hud-watermark {
+      position: fixed;
+      bottom: 20px;
+      font-size: 13.5px;
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: 0.35px;
+      z-index: 10;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
 
-.vsc-root {
-  position: relative;
-  width: 1080px;
-  height: 1920px;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse 90% 55% at 50% 62%, var(--accent-soft) 0%, rgba(8, 9, 16, 0.35) 48%, #020206 100%),
-    #020206;
-}
+    .hud-hint {
+      left: 22px;
+      color: rgba(248, 250, 252, 0.62);
+    }
 
-/* Deep subtle ambient vignette */
-.vsc-vignette {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 48%, transparent 45%, rgba(0, 0, 0, 0.78) 100%);
-  z-index: 4;
-}
-
-/* 3D Perspective Stage holding VS Code carpet */
-.vsc-stage {
-  position: absolute;
-  inset: 0;
-  perspective: 1150px;
-  perspective-origin: 50% 44%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-.vsc-window {
-  width: 1016px;
-  height: 1780px;
-  background: var(--vsc-bg);
-  border: 1.5px solid var(--vsc-border);
-  border-radius: 16px;
-  box-shadow:
-    0 32px 90px rgba(0, 0, 0, 0.85),
-    0 0 60px var(--accent-soft);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transform-origin: 50% 68%;
-  will-change: transform, opacity, filter;
-  position: relative;
-}
-
-.vsc-window::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgba(2, 2, 6, var(--horizon-fade, 0)) 0%, rgba(2, 2, 6, calc(var(--horizon-fade, 0) * 0.45)) 32%, transparent 65%);
-  z-index: 20;
-}
-
-/* Titlebar */
-.vsc-titlebar {
-  height: 52px;
-  background: var(--vsc-title);
-  border-bottom: 1px solid var(--vsc-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 20px;
-  flex-shrink: 0;
-}
-
-.vsc-dots {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.vsc-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-}
-.vsc-dot.red { background: #ff5f56; }
-.vsc-dot.yellow { background: #ffbd2e; }
-.vsc-dot.green { background: #27c93f; }
-
-.vsc-title-text {
-  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
-  font-size: 16px;
-  font-weight: 600;
-  color: #a1a1aa;
-  letter-spacing: 0.4px;
-}
-
-.vsc-title-badge {
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 13px;
-  color: var(--accent);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  padding: 4px 10px;
-  border-radius: 6px;
-  letter-spacing: 0.6px;
-}
-
-/* Tabs Bar */
-.vsc-tabs {
-  height: 46px;
-  background: #0d0e15;
-  border-bottom: 1px solid var(--vsc-border);
-  display: flex;
-  align-items: stretch;
-  flex-shrink: 0;
-}
-
-.vsc-tab {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 22px;
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 15px;
-  color: #6b7280;
-  border-right: 1px solid var(--vsc-border);
-  position: relative;
-}
-
-.vsc-tab.active {
-  background: var(--vsc-bg);
-  color: #f4f4f5;
-  font-weight: 600;
-}
-
-.vsc-tab.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2.5px;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
-}
-
-.vsc-tab-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-/* Workspace Body (Activity Bar + Explorer + Editor + Terminal) */
-.vsc-body {
-  flex: 1;
-  display: flex;
-  min-height: 0;
-}
-
-.vsc-activity {
-  width: 56px;
-  background: #090a10;
-  border-right: 1px solid var(--vsc-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 18px;
-  gap: 24px;
-  flex-shrink: 0;
-}
-
-.vsc-act-icon {
-  width: 24px;
-  height: 24px;
-  opacity: 0.35;
-  color: #cbd5e1;
-}
-
-.vsc-act-icon.active {
-  opacity: 1;
-  color: var(--accent);
-  filter: drop-shadow(0 0 8px var(--accent));
-}
-
-.vsc-explorer {
-  width: 196px;
-  background: var(--vsc-sidebar);
-  border-right: 1px solid var(--vsc-border);
-  padding: 16px 14px;
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 13.5px;
-  color: #71717a;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.vsc-exp-header {
-  font-size: 11px;
-  letter-spacing: 1.4px;
-  color: #52525b;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-
-.vsc-exp-item {
-  padding: 5px 8px;
-  border-radius: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.vsc-exp-item.active {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4f4f5;
-  border-left: 2px solid var(--accent);
-}
-
-/* Main Column: Code Editor + Integrated Terminal */
-.vsc-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.vsc-editor {
-  flex: 1.35;
-  padding: 20px 22px;
-  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
-  font-size: 18.5px;
-  line-height: 1.5;
-  overflow: hidden;
-  position: relative;
-  background:
-    radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.015), transparent 60%),
-    var(--vsc-bg);
-}
-
-.vsc-line {
-  display: flex;
-  align-items: baseline;
-  white-space: pre;
-  min-height: 31px;
-  border-radius: 4px;
-  padding: 0 6px;
-}
-
-.vsc-line.current {
-  background: rgba(255, 255, 255, 0.045);
-}
-
-.vsc-ln {
-  width: 44px;
-  flex-shrink: 0;
-  color: #3f3f46;
-  font-size: 16px;
-  user-select: none;
-  text-align: right;
-  padding-right: 16px;
-}
-
-.vsc-line.current .vsc-ln {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.vsc-code-content {
-  flex: 1;
-  white-space: pre;
-}
-
-.vsc-caret {
-  display: inline-block;
-  width: 11px;
-  height: 22px;
-  background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
-  vertical-align: -3px;
-  margin-left: 2px;
-}
-
-/* Syntax Token Colors */
-.tk-kw { color: #f43f5e; font-weight: 600; }
-.tk-fn { color: #38bdf8; }
-.tk-str { color: #a7f3d0; }
-.tk-num { color: #fbbf24; }
-.tk-com { color: #52525b; font-style: italic; }
-.tk-type { color: #c084fc; }
-.tk-op { color: #94a3b8; }
-
-/* Terminal Panel */
-.vsc-terminal {
-  flex: 0.95;
-  background: var(--vsc-term);
-  border-top: 1px solid var(--vsc-border);
-  display: flex;
-  flex-direction: column;
-  padding: 12px 20px 16px;
-  font-family: 'JetBrains Mono', Consolas, monospace;
-}
-
-.vsc-term-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  font-size: 12.5px;
-  letter-spacing: 1px;
-  color: #71717a;
-}
-
-.vsc-term-tabs {
-  display: flex;
-  gap: 20px;
-}
-
-.vsc-term-tabs span.active {
-  color: #f4f4f5;
-  border-bottom: 2px solid var(--accent);
-  padding-bottom: 4px;
-}
-
-.vsc-term-body {
-  flex: 1;
-  font-size: 16.5px;
-  line-height: 1.6;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.vsc-term-line {
-  white-space: pre;
-}
-
-.t-boot { color: #38bdf8; font-weight: 700; }
-.t-cam  { color: #c084fc; font-weight: 700; }
-.t-ok   { color: #34d399; font-weight: 700; }
-.t-fire { color: var(--accent); font-weight: 700; }
-.t-dim  { color: #71717a; }
-.t-text { color: #e4e4e7; }
-
-/* Status Bar */
-.vsc-statusbar {
-  height: 36px;
-  background: var(--accent);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 18px;
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 13.5px;
-  font-weight: 600;
-  flex-shrink: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-.vsc-sb-group {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-}
-
-/* Fullscreen 3D World Canvas */
-#worldCanvas {
-  position: absolute;
-  inset: 0;
-  width: 1080px;
-  height: 1920px;
-  z-index: 6;
-  pointer-events: none;
-}
-
-/* Watermark */
-.watermark {
-  position: absolute;
-  bottom: 42px;
-  right: 42px;
-  z-index: 10;
-  pointer-events: none;
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 20px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.42);
-  letter-spacing: 0.6px;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
-}
-
-.vk-hud {
-  position: absolute;
-  top: 42px;
-  left: 42px;
-  right: 42px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  z-index: 10;
-  pointer-events: none;
-  font-family: 'JetBrains Mono', Consolas, monospace;
-  font-size: 16px;
-  color: rgba(255, 255, 255, 0.56);
-}
-
-.vk-hud strong {
-  color: #ffffff;
-  font-weight: 700;
-}
-
-.vk-hud-state {
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.vsc-root {
-  flex-shrink: 0;
-  transform-origin: center center;
-}
-.hint-fixed {
-  position: fixed;
-  bottom: 18px;
-  left: 22px;
-  z-index: 30;
-  pointer-events: none;
-  user-select: none;
-  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
-  font-size: 13px;
-  color: rgba(248, 250, 252, 0.44);
-  letter-spacing: 0.3px;
-}
-
+    .hud-watermark {
+      right: 22px;
+      font-weight: 600;
+      color: rgba(253, 224, 71, 0.56);
+    }
   </style>
 </head>
 <body>
+  <canvas id="treeCanvas"></canvas>
+  <div class="hud-hint" id="giftHud">Hediye eklemek için tıkla · 0 🎁</div>
+  <div class="hud-watermark">@vibelesskod</div>
+
   <script>
-(function () {
-  function mulberry32(seed) {
-    let a = seed >>> 0;
-    return function () {
-      let t = (a += 0x6d2b79f5);
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  function clamp(v, min, max) {
-    return v < min ? min : v > max ? max : v;
-  }
-
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
-  }
-
-  function smoothstep(e0, e1, x) {
-    const t = clamp((x - e0) / (e1 - e0), 0, 1);
-    return t * t * (3 - 2 * t);
-  }
-
-  function easeOutCubic(t) {
-    const x = clamp(t, 0, 1);
-    return 1 - Math.pow(1 - x, 3);
-  }
-
-  function easeInOutCubic(t) {
-    const x = clamp(t, 0, 1);
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  }
-
-  function easeOutBack(t) {
-    const x = clamp(t, 0, 1);
-    const c1 = 1.70158;
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-  }
-
-  function project3D(x, y, z, cam = {}) {
-    const yaw = cam.yaw || 0;
-    const pitch = cam.pitch || 0;
-    const fov = cam.fov || 780;
-    const cx = cam.cx !== undefined ? cam.cx : 540;
-    const cy = cam.cy !== undefined ? cam.cy : 860;
-    const camZ = cam.camZ !== undefined ? cam.camZ : 620;
-
-    // Rotate Y (yaw)
-    const cosY = Math.cos(yaw);
-    const sinY = Math.sin(yaw);
-    const x1 = x * cosY - z * sinY;
-    const z1 = x * sinY + z * cosY;
-
-    // Rotate X (pitch)
-    const cosP = Math.cos(pitch);
-    const sinP = Math.sin(pitch);
-    const y2 = y * cosP - z1 * sinP;
-    const z2 = y * sinP + z1 * cosP;
-
-    const dz = camZ + z2;
-    if (dz < 30) return { visible: false, x: 0, y: 0, z: dz, scale: 0 };
-
-    const scale = fov / dz;
-    return {
-      visible: true,
-      x: cx + x1 * scale,
-      y: cy + y2 * scale,
-      z: dz,
-      scale,
-      rx: x1,
-      ry: y2,
-      rz: z2
-    };
-  }
-
-  const glowSpriteCache = new Map();
-
-  function getGlowSprite(color) {
-    const key = color || '#ffffff';
-    let c = glowSpriteCache.get(key);
-    if (c) return c;
-    c = document.createElement('canvas');
-    c.width = 64;
-    c.height = 64;
-    const gctx = c.getContext('2d');
-    const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, key);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    gctx.fillStyle = grad;
-    gctx.fillRect(0, 0, 64, 64);
-    glowSpriteCache.set(key, c);
-    return c;
-  }
-
-  function drawAscii3D(ctx, points, cam = {}, opts = {}) {
-    const projected = [];
-    for (let i = 0; i < points.length; i++) {
-      const p = points[i];
-      const pr = project3D(p.x, p.y, p.z, cam);
-      if (!pr.visible) continue;
-      if (pr.x < -80 || pr.x > 1160 || pr.y < -80 || pr.y > 2000) continue;
-      projected.push({ p, pr });
-    }
-
-    projected.sort((a, b) => b.pr.z - a.pr.z);
-
-    const baseFont = opts.fontFamily || "'JetBrains Mono', Consolas, monospace";
-    const minDepth = opts.minDepth || 320;
-    const maxDepth = opts.maxDepth || 1100;
-
-    ctx.save();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    let lastFont = '';
-    for (let i = 0; i < projected.length; i++) {
-      const { p, pr } = projected[i];
-      const depthAlpha = opts.depthFade
-        ? clamp(1.15 - (pr.z - minDepth) / (maxDepth - minDepth), 0.18, 1)
-        : 1;
-      const alpha = (p.alpha !== undefined ? p.alpha : 1) * depthAlpha;
-      if (alpha <= 0.02) continue;
-
-      const size = Math.max(7, Math.round((p.fontSize || 16) * pr.scale));
-      const font = `${p.weight || 700} ${size}px ${baseFont}`;
-      if (font !== lastFont) {
-        ctx.font = font;
-        lastFont = font;
-      }
-
-      if (p.glow && p.glow >= 0.48 && alpha > 0.2) {
-        const haloR = size * (0.9 + p.glow * 0.4);
-        const sprite = getGlowSprite(p.glowColor || p.color || '#ffffff');
-        ctx.globalCompositeOperation = 'screen';
-        ctx.globalAlpha = alpha * Math.min(0.3, p.glow * 0.16);
-        ctx.drawImage(sprite, pr.x - haloR, pr.y - haloR, haloR * 2, haloR * 2);
-        ctx.globalCompositeOperation = 'source-over';
-      }
-
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = p.color || '#ffffff';
-      ctx.fillText(p.char || '*', pr.x, pr.y);
-    }
-    ctx.restore();
-    return projected.length;
-  }
-
-  function drawLightShafts(ctx, originX, originY, shafts = []) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    for (let i = 0; i < shafts.length; i++) {
-      const s = shafts[i];
-      const len = s.length || 950;
-      const angle = s.angle || -Math.PI / 2;
-      const spread = s.spread || 0.09;
-      // Offset apex slightly backward to create soft wide atmospheric beam rather than sharp needle tip
-      const backShift = s.backOffset !== undefined ? s.backOffset : 220;
-      const ox = originX - Math.cos(angle) * backShift;
-      const oy = originY - Math.sin(angle) * backShift;
-      const totalLen = len + backShift;
-      const x1 = ox + Math.cos(angle - spread) * totalLen;
-      const y1 = oy + Math.sin(angle - spread) * totalLen;
-      const x2 = ox + Math.cos(angle + spread) * totalLen;
-      const y2 = oy + Math.sin(angle + spread) * totalLen;
-
-      const grad = ctx.createRadialGradient(originX, originY, 30, originX, originY, len);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(0.14, s.colorStart || 'rgba(255,255,255,0.20)');
-      grad.addColorStop(0.58, s.colorMid || 'rgba(255,255,255,0.05)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-
-      ctx.globalAlpha = s.alpha !== undefined ? s.alpha : 1;
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(ox, oy);
-      ctx.lineTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  function drawFloorRing(ctx, cx, cy, rx, ry, rot = 0, color = '#e11d48', alpha = 0.65, lineWidth = 3) {
-    if (alpha <= 0.01 || rx <= 1) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'screen';
-    ctx.globalAlpha = clamp(alpha, 0, 1);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
-    ctx.translate(cx, cy);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Soft outer halo ring
-    ctx.globalAlpha = clamp(alpha * 0.35, 0, 1);
-    ctx.lineWidth = lineWidth * 3.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawCursor(ctx, x, y, opts = {}) {
-    const scale = opts.scale || 1.35;
-    const clicking = !!opts.clicking;
-    const accent = opts.accent || '#e11d48';
-    const alpha = opts.alpha !== undefined ? opts.alpha : 1;
-    if (alpha <= 0.01) return;
-
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    if (clicking) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 3;
-      ctx.globalAlpha = alpha * 0.7;
-      ctx.beginPath();
-      ctx.arc(x, y, 22, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.translate(x, y);
-    const s = clicking ? scale * 0.88 : scale;
-    ctx.scale(s, s);
-
-    // Classic crisp arrow pointer polygon
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, 22);
-    ctx.lineTo(5.5, 17);
-    ctx.lineTo(9.5, 25);
-    ctx.lineTo(13, 23.4);
-    ctx.lineTo(9, 15.2);
-    ctx.lineTo(16, 15.2);
-    ctx.closePath();
-
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 12;
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = '#09090b';
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function escapeHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function highlightLine(raw) {
-    let text = escapeHtml(raw);
-    const commentIdx = text.indexOf('//');
-    let codePart = text;
-    let commentPart = '';
-    if (commentIdx >= 0) {
-      codePart = text.slice(0, commentIdx);
-      commentPart = `<span class="tk-com">${text.slice(commentIdx)}</span>`;
-    }
-
-    const tokens = [];
-    const stash = (cls, val) => {
-      const idx = tokens.length;
-      tokens.push(`<span class="${cls}">${val}</span>`);
-      return `\u0000T${idx}\u0000`;
-    };
-
-    codePart = codePart.replace(/('[^']*'|"[^"]*"|`[^`]*`)/g, (m) => stash('tk-str', m));
-    codePart = codePart.replace(/\b(const|let|var|function|return|for|if|else|import|from|export|new|async|await)\b/g, (m) => stash('tk-kw', m));
-    codePart = codePart.replace(/\b(Math|CanvasRenderingContext2D|Float32Array|requestAnimationFrame|Vector3|Scene3D)\b/g, (m) => stash('tk-type', m));
-    codePart = codePart.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)\s*(?=\()/g, (m, fn) => stash('tk-fn', fn));
-    codePart = codePart.replace(/\b(-?\d+(?:\.\d+)?)\b/g, (m) => stash('tk-num', m));
-
-    codePart = codePart.replace(/\u0000T(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
-    return codePart + commentPart;
-  }
-
-  function colorizeTerminalLine(raw) {
-    const safe = escapeHtml(raw);
-    return safe
-      .replace(/(\[BOOT\]|\[INIT\])/g, '<span class="t-boot">$1</span>')
-      .replace(/(\[3D-CAM\]|\[SHADER\]|\[LIGHT\])/g, '<span class="t-cam">$1</span>')
-      .replace(/(\[OK\]|READY|IGNITION!)/g, '<span class="t-ok">$1</span>')
-      .replace(/(\[WORLD-3D\]|LAUNCHING 3D WORLD\.\.\.)/g, '<span class="t-fire">$1</span>');
-  }
-
-  function hexToRgbStr(hex) {
-    const clean = hex.replace('#', '');
-    if (clean.length !== 6) return '225, 29, 72';
-    const r = parseInt(clean.slice(0, 2), 16);
-    const g = parseInt(clean.slice(2, 4), 16);
-    const b = parseInt(clean.slice(4, 6), 16);
-    return `${r}, ${g}, ${b}`;
-  }
-
-  function mountVscode3D(cfg) {
-    const accent = cfg.accentColor || '#e11d48';
-    const rgb = hexToRgbStr(accent);
-    document.documentElement.style.setProperty('--accent', accent);
-    document.documentElement.style.setProperty('--accent-soft', `rgba(${rgb}, 0.26)`);
-
-    const tabs = cfg.tabs || ['index.html', cfg.filename || 'world3d.js', 'shader.glsl'];
-    const codeLines = cfg.codeLines || [
-      `// ${cfg.title || 'Vibeless Kod 3D World'}`,
-      `const cam = { fov: 780, yaw: 0, pitch: -0.18 };`,
-      `function renderFrame(t) {`,
-      `  const mesh = buildAsciiGeometry(t);`,
-      `  drawLightShafts(ctx, 540, 1240, t);`,
-      `  return drawAscii3D(ctx, mesh, cam);`,
-      `}`
-    ];
-    const termSteps = cfg.terminalSteps || [
-      '[BOOT] Initializing 1080x1920 @ 60fps virtual stage...',
-      '[SHADER] Compiling 3D ASCII luminance kernels... [OK]',
-      '[3D-CAM] Calibrating perspective floor matrix (63 deg)...',
-      '[WORLD-3D] Spawning volumetric rays & emitter grid...',
-      'LAUNCHING 3D WORLD...'
-    ];
-
-    const explorerFiles = cfg.explorerFiles || [
-      'src/',
-      ...tabs,
-      'renderer.ts',
-      'ascii-lut.ts'
-    ];
-
-    const root = document.createElement('div');
-    root.className = 'vsc-root';
-    root.innerHTML = `
-      <div class="vsc-stage">
-        <div class="vsc-window" id="vscWindow">
-          <div class="vsc-titlebar">
-            <div class="vsc-dots">
-              <span class="vsc-dot red"></span>
-              <span class="vsc-dot yellow"></span>
-              <span class="vsc-dot green"></span>
-            </div>
-            <div class="vsc-title-text">VIBELESS KOD — ${escapeHtml(cfg.filename || 'world3d.ts')}</div>
-            <div class="vsc-title-badge">3D ENGINE v3</div>
-          </div>
-          <div class="vsc-tabs">
-            ${tabs
-              .map(
-                (t, idx) =>
-                  `<div class="vsc-tab ${idx === 1 ? 'active' : ''}">${
-                    idx === 1 ? '<span class="vsc-tab-dot"></span>' : ''
-                  }${escapeHtml(t)}</div>`
-              )
-              .join('')}
-          </div>
-          <div class="vsc-body">
-            <div class="vsc-activity">
-              <svg class="vsc-act-icon active" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
-              <svg class="vsc-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <svg class="vsc-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/></svg>
-              <svg class="vsc-act-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            </div>
-            <div class="vsc-explorer">
-              <div class="vsc-exp-header">EXPLORER</div>
-              ${explorerFiles
-                .map(
-                  (f, idx) =>
-                    `<div class="vsc-exp-item ${idx === 2 ? 'active' : ''}">${escapeHtml(f)}</div>`
-                )
-                .join('')}
-            </div>
-            <div class="vsc-main">
-              <div class="vsc-editor" id="vscEditor"></div>
-              <div class="vsc-terminal">
-                <div class="vsc-term-header">
-                  <div class="vsc-term-tabs">
-                    <span>PROBLEMS</span>
-                    <span>OUTPUT</span>
-                    <span class="active">TERMINAL</span>
-                  </div>
-                  <span style="color:var(--accent)">bash • node 26</span>
-                </div>
-                <div class="vsc-term-body" id="vscTerminalBody"></div>
-              </div>
-            </div>
-          </div>
-          <div class="vsc-statusbar">
-            <div class="vsc-sb-group">
-              <span>main*</span>
-              <span>0 errors</span>
-              <span id="vscSbStatus">compiling...</span>
-            </div>
-            <div class="vsc-sb-group">
-              <span>Ln <span id="vscSbLine">1</span>, Col <span id="vscSbCol">1</span></span>
-              <span>UTF-8</span>
-              <span>60 FPS</span>
-              <span>@vibelesskod</span>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="vsc-vignette"></div>
-      <canvas id="worldCanvas" width="1080" height="1920"></canvas>
-      <div class="vk-hud">
-        <span><strong>VK_3D</strong> <span id="vkFrameHud">0000 / 1080</span></span>
-        <span class="vk-hud-state" id="vkStateHud">BOOT_2D</span>
-      </div>
-      <div class="watermark" id="vscWatermark">@vibelesskod</div>
-    `;
-
-    document.body.innerHTML = '';
-    document.body.appendChild(root);
-
-    const vscWindow = document.getElementById('vscWindow');
-    const editorEl = document.getElementById('vscEditor');
-    const termBodyEl = document.getElementById('vscTerminalBody');
-    const sbStatusEl = document.getElementById('vscSbStatus');
-    const sbLineEl = document.getElementById('vscSbLine');
-    const sbColEl = document.getElementById('vscSbCol');
-    const wmEl = document.getElementById('vscWatermark');
-    const frameHudEl = document.getElementById('vkFrameHud');
-    const stateHudEl = document.getElementById('vkStateHud');
-    const canvas = document.getElementById('worldCanvas');
-    const ctx = canvas.getContext('2d');
-
-    const fps = 60;
-    const durationSec = cfg.durationSec || 18.0;
-    const totalDurationMs = Math.round(durationSec * 1000);
-    const totalFrames = Math.round(durationSec * fps);
-
-    // Precompute deterministic typing schedule between 0.05s and 2.10s
-    const startFilledLines = Math.max(4, Math.floor(codeLines.length * 0.45));
-    const typedLinesCount = codeLines.length - startFilledLines;
-    const totalCharsToType = codeLines.slice(startFilledLines).reduce((acc, l) => acc + l.length + 1, 0);
-
-    let state = {
-      seed: 2026,
-      rng: mulberry32(2026),
-      frame: 0,
-      prevTypedChars: 0,
-      lastFloorEmit: -1,
-      events: [],
-      firedSceneEvents: new Set()
-    };
-
-    function buildDeterministicTypingEvents(seed) {
-      const rng = mulberry32((seed ^ 0x9e3779b9) >>> 0);
-      const ev = [];
-      // 0.06s .. 2.08s rapid programmer typing
-      const charCount = Math.max(18, totalCharsToType);
-      const spanMs = 1980;
-      let prevBucket = -1;
-      for (let i = 0; i < charCount; i++) {
-        const t = Math.round(60 + (i / charCount) * spanMs + (rng() - 0.5) * 16);
-        // Thin dense chars slightly so ASMR ticks remain musical (~26-34 clicks in 2s)
-        const bucket = Math.floor(t / 58);
-        if (bucket === prevBucket) continue;
-        prevBucket = bucket;
-        const r = rng();
-        const type = r < 0.14 ? 'enter' : r < 0.3 ? 'space' : 'key';
-        ev.push({ timeMs: t, t, type });
-      }
-      ev.push({ timeMs: 2140, t: 2140, type: 'save' });
-      ev.push({ timeMs: 2360, t: 2360, type: 'window_open' });
-
-      if (Array.isArray(cfg.sceneEvents)) {
-        for (const se of cfg.sceneEvents) {
-          const ms = Math.round(se.t * 1000);
-          ev.push({ timeMs: ms, t: ms, type: se.type });
-        }
-      }
-      ev.sort((a, b) => a.timeMs - b.timeMs);
-      return ev;
-    }
-
-    function renderEditorAt(tSec) {
-      const prog = clamp((tSec - 0.04) / 2.02, 0, 1);
-      const extraChars = Math.floor(prog * totalCharsToType);
-      let remaining = extraChars;
-
-      const visibleLines = [];
-      for (let i = 0; i < startFilledLines; i++) {
-        visibleLines.push(codeLines[i]);
-      }
-
-      let activeLineIdx = startFilledLines - 1;
-      let activeCol = visibleLines[activeLineIdx] ? visibleLines[activeLineIdx].length : 0;
-
-      for (let i = startFilledLines; i < codeLines.length; i++) {
-        const line = codeLines[i];
-        if (remaining <= 0) break;
-        if (remaining >= line.length + 1) {
-          visibleLines.push(line);
-          remaining -= line.length + 1;
-          activeLineIdx = visibleLines.length - 1;
-          activeCol = line.length;
-        } else {
-          visibleLines.push(line.slice(0, remaining));
-          activeLineIdx = visibleLines.length - 1;
-          activeCol = remaining;
-          remaining = 0;
-        }
-      }
-
-      const blinkOn = Math.floor(tSec * 3.5) % 2 === 0 || tSec < 2.15;
-      editorEl.innerHTML = visibleLines
-        .map((lineText, idx) => {
-          const isCur = idx === activeLineIdx;
-          const caretHtml = isCur && blinkOn ? '<span class="vsc-caret"></span>' : '';
-          return `<div class="vsc-line ${isCur ? 'current' : ''}"><span class="vsc-ln">${idx + 1}</span><span class="vsc-code-content">${highlightLine(lineText)}${caretHtml}</span></div>`;
-        })
-        .join('');
-
-      sbLineEl.textContent = String(activeLineIdx + 1);
-      sbColEl.textContent = String(activeCol + 1);
-      sbStatusEl.textContent = tSec < 2.15 ? 'typing kernel...' : tSec < 3.65 ? 'transforming 3D stage' : 'WORLD_3D LIVE';
-    }
-
-    function renderTerminalAt(tSec) {
-      const shownCount = Math.min(
-        termSteps.length,
-        1 + Math.floor(clamp((tSec - 0.15) / 2.0, 0, 1) * (termSteps.length - 0.01))
-      );
-      const pct = Math.round(clamp(tSec / 2.2, 0, 1) * 100);
-      const bars = Math.round((pct / 100) * 16);
-      const progressLine = `[BUILD] [${'#'.repeat(bars)}${'-'.repeat(16 - bars)}] ${String(pct).padStart(3, ' ')}% ${pct >= 100 ? 'IGNITION!' : 'SHADER_OK'}`;
-
-      const lines = termSteps.slice(0, shownCount).map(colorizeTerminalLine);
-      lines.push(colorizeTerminalLine(progressLine));
-
-      if (tSec >= 2.25) {
-        lines.push(`<span class="t-fire">[CAMERA] Matrix rotateX -> 64.0deg | World Canvas ACTIVE</span>`);
-      }
-
-      termBodyEl.innerHTML = lines.map((l) => `<div class="vsc-term-line">${l}</div>`).join('');
-    }
-
-    function applyCameraCarpet(tSec) {
-      const fold = easeInOutCubic(smoothstep(2.15, 3.68, tSec));
-      const sway = fold > 0.5 ? Math.sin((tSec - 3.68) * 0.42) * 1.4 * smoothstep(3.68, 5.2, tSec) : 0;
-
-      const ty = lerp(0, 225, fold);
-      const tz = lerp(0, -150, fold);
-      const rx = lerp(0, 62.5, fold);
-      const rz = lerp(0, -4.5, fold) + sway;
-      const sc = lerp(1.0, 1.08, fold);
-
-      vscWindow.style.transform = `translate3d(0px, ${ty.toFixed(2)}px, ${tz.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
-      vscWindow.style.setProperty('--horizon-fade', (fold * 0.94).toFixed(3));
-      vscWindow.style.filter = fold > 0 ? `brightness(${lerp(1.0, 0.88, fold).toFixed(3)})` : 'none';
-      wmEl.style.opacity = fold.toFixed(3);
-    }
-
-    function renderAtFrame(f) {
-      const timeMs = (f * 1000) / fps;
-      const tSec = timeMs / 1000;
-
-      frameHudEl.textContent = `${String(f).padStart(4, '0')} / ${totalFrames}`;
-      stateHudEl.textContent = tSec < 2.15 ? 'BOOT_2D' : tSec < 3.68 ? 'FOLD_3D' : 'WORLD_3D';
-
-      renderEditorAt(tSec);
-      renderTerminalAt(tSec);
-      applyCameraCarpet(tSec);
-
-      ctx.clearRect(0, 0, 1080, 1920);
-
-      // Subtle floor shockwave rings during transition (2.2s .. 3.9s)
-      if (tSec >= 2.18 && tSec <= 4.1) {
-        const p = (tSec - 2.18) / 1.7;
-        drawFloorRing(ctx, 540, 1280, p * 540, p * 185, -0.06, accent, (1 - p) * 0.85, 4);
-        if (tSec >= 2.4) {
-          const p2 = (tSec - 2.4) / 1.7;
-          drawFloorRing(ctx, 540, 1280, p2 * 440, p2 * 145, -0.06, '#ffffff', (1 - p2) * 0.45, 2);
-        }
-      }
-
-      if (typeof cfg.drawWorld === 'function') {
-        const fold = easeInOutCubic(smoothstep(2.15, 3.68, tSec));
-        cfg.drawWorld(ctx, tSec, {
-          frame: f,
-          totalFrames,
-          durationSec,
-          fold,
-          accentColor: accent,
-          rng: state.rng,
-          utils: window.Vsc3DCore
-        });
-      }
-    }
-
-    const controller = {
-      init(seed = 2026) {
-        state.seed = seed;
-        state.rng = mulberry32(seed);
-        state.frame = 0;
-        state.events = buildDeterministicTypingEvents(seed);
-        renderAtFrame(0);
-        return { totalDurationMs, totalFrames };
-      },
-      stepFrame() {
-        const f = state.frame;
-        if (f >= totalFrames) {
-          return { done: true, frame: totalFrames, timeMs: totalDurationMs };
-        }
-        renderAtFrame(f);
-        const timeMs = Math.round((f * 1000) / fps);
-        state.frame = f + 1;
-        return { done: state.frame >= totalFrames, frame: f, timeMs };
-      },
-      getEvents() {
-        return {
-          id: cfg.id,
-          seed: state.seed,
-          fps,
-          durationMs: totalDurationMs,
-          events: state.events
-        };
-      },
-      getFinalCode() {
-        return codeLines.join('\n');
-      }
-    };
-
-    window.__VSC3D__ = controller;
-
-    function fitStage() {
-      const s = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
-      root.style.transform = `scale(${s.toFixed(4)})`;
-    }
-    fitStage();
-    window.addEventListener('resize', fitStage);
-
-    window.renderAtSec = function (tSec) {
-      const t = Math.max(0, Number(tSec) || 0);
-      const f = Math.min(totalFrames - 1, Math.floor(t * fps));
-      frameHudEl.textContent = `${String(f).padStart(4, '0')} / ${totalFrames}`;
-      stateHudEl.textContent = t < 2.15 ? 'BOOT_2D' : t < 3.68 ? 'FOLD_3D' : 'WORLD_3D';
-      renderEditorAt(t);
-      renderTerminalAt(t);
-      applyCameraCarpet(t);
-      ctx.clearRect(0, 0, 1080, 1920);
-      if (t >= 2.18 && t <= 4.1) {
-        const p = (t - 2.18) / 1.7;
-        drawFloorRing(ctx, 540, 1280, p * 540, p * 185, -0.06, accent, (1 - p) * 0.85, 4);
-        if (t >= 2.4) {
-          const p2 = (t - 2.4) / 1.7;
-          drawFloorRing(ctx, 540, 1280, p2 * 440, p2 * 145, -0.06, '#ffffff', (1 - p2) * 0.45, 2);
-        }
-      }
-      if (typeof cfg.drawWorld === 'function') {
-        const fold = easeInOutCubic(smoothstep(2.15, 3.68, t));
-        cfg.drawWorld(ctx, t, {
-          frame: f,
-          totalFrames,
-          durationSec,
-          fold,
-          accentColor: accent,
-          rng: state.rng,
-          utils: window.Vsc3DCore
-        });
-      }
-    };
-
-    const hintEl = document.createElement('div');
-    hintEl.className = 'hint-fixed';
-    hintEl.textContent = 'Tekrar oynatmak için tıkla';
-    document.body.appendChild(hintEl);
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('render') !== '1') {
-      controller.init(2026);
-      let start = performance.now();
-      let pausedManual = false;
-      window.__pauseLoopForTest = () => { pausedManual = true; };
-      window.addEventListener('click', () => {
-        pausedManual = false;
-        start = performance.now();
-      });
-      function loop(now) {
-        if (!pausedManual) {
-          const elapsed = Math.max(0, (now - start) / 1000);
-          window.renderAtSec(elapsed);
-        }
-        requestAnimationFrame(loop);
-      }
-      requestAnimationFrame(loop);
-    } else {
-      controller.init(2026);
-    }
-  }
-
-  window.Vsc3DCore = {
-    mulberry32,
-    clamp,
-    lerp,
-    smoothstep,
-    easeOutCubic,
-    easeInOutCubic,
-    easeOutBack,
-    project3D,
-    drawAscii3D,
-    drawLightShafts,
-    drawFloorRing,
-    drawCursor,
-    mountVscode3D
-  };
-})();
-
-  </script>
-  <script>
-
     (function () {
-      const {
-        mulberry32,
-        clamp,
-        lerp,
-        smoothstep,
-        easeOutCubic,
-        easeOutBack,
-        drawAscii3D,
-        drawLightShafts,
-        drawFloorRing,
-        drawCursor,
-        mountVscode3D
-      } = window.Vsc3DCore;
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          let t = (a += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+      const easeOutBack = (t) => {
+        const x = clamp(t, 0, 1);
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+      };
+
+      const canvas = document.getElementById('treeCanvas');
+      const ctx = canvas.getContext('2d');
+      const giftHud = document.getElementById('giftHud');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
 
       const rng = mulberry32(3803);
 
-      // 1) Fine 64-layer volumetric scalloped pine tree (~2,850 fine code-art glyphs)
+      // 1) 64-layer volumetric scalloped ASCII pine tree (~2,850 glyphs)
       const treePoints = [];
       const layers = 64;
       const NEEDLES = '/\\^{}+#*;';
@@ -1244,7 +136,7 @@ html, body {
               ? '#059669'
               : '#064e3b',
             glow: isSnow ? 0.5 : 0,
-            fontSize: isSnow ? 12 : 11
+            fontSize: isSnow ? 12 : 11,
           });
         }
       }
@@ -1261,12 +153,12 @@ html, body {
             char: s % 3 === 0 ? '#' : '|',
             color: s % 2 === 0 ? '#b45309' : '#78350f',
             glow: 0,
-            fontSize: 12
+            fontSize: 12,
           });
         }
       }
 
-      // 2) Graceful Catenary Tinsel Garland Swags winding across tiers (~190 pts)
+      // 2) Graceful Catenary Golden Tinsel Garlands (190 pts)
       const tinselGarland = [];
       for (let i = 0; i < 190; i++) {
         const u = 0.08 + (i / 189) * 0.90;
@@ -1280,11 +172,11 @@ html, body {
           y: lerp(-360, 222, u) + swagDrop,
           z: Math.sin(ang) * r,
           char: i % 2 === 0 ? '~' : '-',
-          color: i % 3 === 0 ? '#fef08a' : '#f59e0b'
+          color: i % 3 === 0 ? '#fef08a' : '#f59e0b',
         });
       }
 
-      // 3) Dual Helix Fairy Light Strands (170 pts)
+      // 3) Dual Helix Twinkling Fairy Lights (170 pts)
       const fairyLights = [];
       for (let i = 0; i < 170; i++) {
         const u = i / 169;
@@ -1298,11 +190,11 @@ html, body {
           y: lerp(-360, 222, u),
           z: Math.sin(ang) * r,
           phase: i * 0.42,
-          color: strand === 0 ? '#fde047' : '#fb7185'
+          color: strand === 0 ? '#fde047' : '#fb7185',
         });
       }
 
-      // 4) 42 Shaded 3D Glossy Baubles
+      // 4) 42 Glossy 3D Baubles
       const baubles = [];
       const baubleColors = ['#f43f5e', '#fbbf24', '#38bdf8', '#c084fc', '#fb923c'];
       for (let i = 0; i < 42; i++) {
@@ -1315,293 +207,448 @@ html, body {
           x: Math.cos(ang) * r,
           y: lerp(-360, 218, u),
           z: Math.sin(ang) * r,
-          color: baubleColors[i % baubleColors.length]
+          color: baubleColors[i % baubleColors.length],
         });
       }
 
-      // 5) 5 Fine Shaded 3D Gift Boxes with Ribbon Bows
-      const gifts = [
-        { gx: -165, gz: 120, size: 54, boxColor: '#e11d48', ribColor: '#fde047', spawnT: 4.5, sx: 360, sy: 1380 },
-        { gx: 175, gz: 110, size: 58, boxColor: '#38bdf8', ribColor: '#ffffff', spawnT: 5.7, sx: 715, sy: 1370 },
-        { gx: -255, gz: -30, size: 48, boxColor: '#a855f7', ribColor: '#fde047', spawnT: 6.9, sx: 270, sy: 1280 },
-        { gx: 255, gz: -20, size: 50, boxColor: '#10b981', ribColor: '#f43f5e', spawnT: 8.1, sx: 790, sy: 1285 },
-        { gx: 5, gz: 185, size: 64, boxColor: '#f59e0b', ribColor: '#fff1f2', spawnT: 9.3, sx: 540, sy: 1445 }
-      ];
-
-      const sceneEvents = [];
-      for (const g of gifts) {
-        sceneEvents.push({ t: g.spawnT, type: 'mouse_down' });
-        sceneEvents.push({ t: g.spawnT + 0.09, type: 'mouse_up' });
-      }
-
-      // 6) Fine Falling 3D Snowflakes
+      // 5) 155 Falling 3D Snowflakes
       const snow = [];
       for (let i = 0; i < 155; i++) {
         snow.push({
-          x: (rng() - 0.5) * 980,
-          y: -580 + rng() * 1020,
-          z: (rng() - 0.5) * 620,
+          x: (rng() - 0.5) * 1120,
+          y: -600 + rng() * 1080,
+          z: (rng() - 0.5) * 680,
           vy: 42 + rng() * 58,
           phase: rng() * Math.PI * 2,
-          char: rng() > 0.6 ? '*' : rng() > 0.25 ? '+' : '.'
+          char: rng() > 0.6 ? '*' : rng() > 0.25 ? '+' : '.',
         });
       }
 
-      mountVscode3D({
-        id: '38-vscode-3d-yilbasi-agaci',
-        title: '3D Yılbaşı Ağacı Dünyası',
-        filename: 'christmas_tree3d.ts',
-        tabs: ['tinsel.glsl', 'christmas_tree3d.ts', 'ornaments.ts'],
-        accentColor: '#f59e0b',
-        durationSec: 18.0,
-        sceneEvents,
-        codeLines: [
-          `// 3D Çam Ağacı, Altın Sim & Beytlehem Yıldızı`,
-          `import { project3D, catenarySwag } from './winter3d';`,
-          `const NEEDLES = '/\\\\^{}+#*;';`,
-          `function pineTier(u, k) {`,
-          `  const saw = (u * 6.0) % 1;`,
-          `  const rad = (12 + u * 242) * (0.64 + 0.40 * saw);`,
-          `  return { x: cos(k) * rad, y: lerp(-370, 226, u), z: sin(k) * rad };`,
-          `}`,
-          `const garlands = buildCatenaryTinsel({ strands: 190, gold: true });`,
-          `const star = facetedBethlehemStar({ rays: 8, zBevel: 18 });`,
-          `gifts.forEach((box) => spawnGiftWithBow(box, 'rotateX(62.5deg)'));`,
-          `renderScene({ targetFps: 60, particles: 4250 });`,
-          `startWorldLoop();`
-        ],
-        terminalSteps: [
-          '[BOOT] Initializing 1080x1920 evergreen voxel stage...',
-          '[SHADER] Generating 64 spruce layers + snow ridges [OK]',
-          '[3D-CAM] Laying VS Code window to 62.5deg winter floor carpet...',
-          '[WORLD-3D] Draping gold tinsel garlands & faceted star READY',
-          'LAUNCHING 3D WORLD...'
-        ],
-        drawWorld(ctx, t) {
-          if (t < 2.2) return;
-          const appear = easeOutCubic(smoothstep(2.25, 4.1, t));
-          const spin = (t - 2.2) * 0.42;
+      // Interactive Gift Palette
+      const GIFT_STYLES = [
+        { boxColor: '#e11d48', ribColor: '#fde047' },
+        { boxColor: '#38bdf8', ribColor: '#ffffff' },
+        { boxColor: '#a855f7', ribColor: '#fde047' },
+        { boxColor: '#10b981', ribColor: '#f43f5e' },
+        { boxColor: '#f59e0b', ribColor: '#fff1f2' },
+        { boxColor: '#ec4899', ribColor: '#fef08a' },
+      ];
+      const MAX_GIFTS = 20;
+      const gifts = [];
+      const FLOOR_Y = 315;
 
-          // Off-screen light shafts (-140) eliminate crossed top cone points
-          const starPulse = 0.72 + 0.28 * Math.sin(t * 3.1);
-          drawLightShafts(ctx, 540, -140, [
-            { angle: 1.57, spread: 0.24, length: 1580, colorStart: 'rgba(253,224,71,0.28)', colorMid: 'rgba(245,158,11,0.08)', alpha: appear * starPulse },
-            { angle: 1.36, spread: 0.1, length: 1380, colorStart: 'rgba(255,255,255,0.18)', colorMid: 'rgba(253,224,71,0.04)', alpha: appear * 0.65 },
-            { angle: 1.78, spread: 0.1, length: 1380, colorStart: 'rgba(255,255,255,0.18)', colorMid: 'rgba(253,224,71,0.04)', alpha: appear * 0.65 }
-          ]);
+      function getCamera(tSec) {
+        // Responsive scale so the full tree + star + gifts fit comfortably on any screen
+        const unit = Math.min(W / 760, H / 980);
+        return {
+          yaw: tSec * 0.42,
+          pitch: -0.15,
+          cx: W / 2,
+          cy: H * 0.57,
+          fov: 820 * unit,
+          camZ: 880,
+          unit,
+        };
+      }
 
-          const cam = {
-            yaw: spin,
-            pitch: -0.15,
-            cx: 540,
-            cy: 860,
-            fov: 820,
-            camZ: 680
-          };
+      function project3D(x, y, z, cam) {
+        const cosY = Math.cos(cam.yaw);
+        const sinY = Math.sin(cam.yaw);
+        const x1 = x * cosY - z * sinY;
+        const z1 = x * sinY + z * cosY;
 
-          const pts = [];
+        const cosP = Math.cos(cam.pitch);
+        const sinP = Math.sin(cam.pitch);
+        const y2 = y * cosP - z1 * sinP;
+        const z2 = y * sinP + z1 * cosP;
 
-          // 1) Pine tree grows cleanly upward
-          const treeGrow = smoothstep(2.25, 4.15, t);
-          for (let i = 0; i < treePoints.length; i++) {
-            const tp = treePoints[i];
-            if (1 - tp.u > treeGrow * 1.05) continue;
+        const dz = cam.camZ + z2;
+        if (dz < 30) return { visible: false, x: 0, y: 0, z: dz, scale: 0 };
+        const scale = cam.fov / dz;
+        return {
+          visible: true,
+          x: cam.cx + x1 * scale,
+          y: cam.cy + y2 * scale,
+          z: dz,
+          scale,
+        };
+      }
+
+      const glowSpriteCache = new Map();
+      function getGlowSprite(color) {
+        const key = color || '#ffffff';
+        let c = glowSpriteCache.get(key);
+        if (c) return c;
+        c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const gctx = c.getContext('2d');
+        const grad = gctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, key);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        gctx.fillStyle = grad;
+        gctx.fillRect(0, 0, 64, 64);
+        glowSpriteCache.set(key, c);
+        return c;
+      }
+
+      function drawLightShafts(originX, originY, shafts) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (const s of shafts) {
+          const len = s.length;
+          const angle = s.angle;
+          const spread = s.spread;
+          const backShift = 220;
+          const ox = originX - Math.cos(angle) * backShift;
+          const oy = originY - Math.sin(angle) * backShift;
+          const totalLen = len + backShift;
+          const x1 = ox + Math.cos(angle - spread) * totalLen;
+          const y1 = oy + Math.sin(angle - spread) * totalLen;
+          const x2 = ox + Math.cos(angle + spread) * totalLen;
+          const y2 = oy + Math.sin(angle + spread) * totalLen;
+
+          const grad = ctx.createRadialGradient(originX, originY, 30, originX, originY, len);
+          grad.addColorStop(0, 'rgba(0,0,0,0)');
+          grad.addColorStop(0.14, s.colorStart);
+          grad.addColorStop(0.58, s.colorMid);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+
+          ctx.globalAlpha = s.alpha;
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawFloorRing(cx, cy, rx, ry, color, alpha, lineWidth) {
+        if (alpha <= 0.01 || rx <= 1) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = clamp(alpha, 0, 1);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.globalAlpha = clamp(alpha * 0.35, 0, 1);
+        ctx.lineWidth = lineWidth * 3.5;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawAscii3D(points, cam) {
+        const projected = [];
+        for (let i = 0; i < points.length; i++) {
+          const p = points[i];
+          const pr = project3D(p.x, p.y, p.z, cam);
+          if (!pr.visible) continue;
+          if (pr.x < -80 || pr.x > W + 80 || pr.y < -80 || pr.y > H + 80) continue;
+          projected.push({ p, pr });
+        }
+
+        projected.sort((a, b) => b.pr.z - a.pr.z);
+
+        const baseFont = "'JetBrains Mono', 'Cascadia Code', Consolas, monospace";
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        let lastFont = '';
+        for (let i = 0; i < projected.length; i++) {
+          const { p, pr } = projected[i];
+          const depthAlpha = clamp(1.18 - (pr.z - 520) / 860, 0.22, 1);
+          const alpha = (p.alpha !== undefined ? p.alpha : 1) * depthAlpha;
+          if (alpha <= 0.02) continue;
+
+          const size = Math.max(7, Math.round((p.fontSize || 12) * pr.scale * 1.05));
+          const font = `700 ${size}px ${baseFont}`;
+          if (font !== lastFont) {
+            ctx.font = font;
+            lastFont = font;
+          }
+
+          if (p.glow && p.glow >= 0.48 && alpha > 0.2) {
+            const haloR = size * (0.9 + p.glow * 0.45);
+            const sprite = getGlowSprite(p.color || '#ffffff');
+            ctx.globalCompositeOperation = 'screen';
+            ctx.globalAlpha = alpha * Math.min(0.32, p.glow * 0.16);
+            ctx.drawImage(sprite, pr.x - haloR, pr.y - haloR, haloR * 2, haloR * 2);
+            ctx.globalCompositeOperation = 'source-over';
+          }
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color || '#ffffff';
+          ctx.fillText(p.char || '*', pr.x, pr.y);
+        }
+        ctx.restore();
+      }
+
+      let currentTimeSec = 0;
+      let startMs = performance.now();
+      let testModeTime = null;
+
+      function updateGiftHud() {
+        giftHud.textContent = `Hediye eklemek için tıkla · ${gifts.length} 🎁`;
+      }
+
+      function spawnGiftAt(clientX, clientY) {
+        const cam = getCamera(currentTimeSec);
+        // Map click side into rotated world coordinates on a clean ring around the trunk
+        const dxScreen = (clientX - cam.cx) / Math.max(0.25, cam.unit);
+        const dyScreen = (clientY - (cam.cy + 190 * cam.unit)) / Math.max(0.25, cam.unit);
+
+        let rx = clamp(dxScreen * 0.92, -265, 265);
+        let rz = clamp(dyScreen * 0.95 + 145, -245, 245);
+
+        // Rotate inverse yaw so gift appears near the clicked side of the tree
+        const cosY = Math.cos(-cam.yaw);
+        const sinY = Math.sin(-cam.yaw);
+        let gx = rx * cosY - rz * sinY;
+        let gz = rx * sinY + rz * cosY;
+
+        // Clamp into tidy ring r in [115, 290] around the trunk
+        const dist = Math.hypot(gx, gz) || 1;
+        if (dist < 115) {
+          gx = (gx / dist) * 145;
+          gz = (gz / dist) * 145;
+        } else if (dist > 290) {
+          gx = (gx / dist) * 285;
+          gz = (gz / dist) * 285;
+        }
+
+        // Light nudge if overlapping closely with an existing gift
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const tooClose = gifts.some((g) => Math.hypot(g.gx - gx, g.gz - gz) < 58);
+          if (!tooClose) break;
+          const ang = Math.atan2(gz, gx) + 0.62;
+          const rad = clamp(135 + ((gifts.length + attempt) % 4) * 44, 125, 285);
+          gx = Math.cos(ang) * rad;
+          gz = Math.sin(ang) * rad;
+        }
+
+        const style = GIFT_STYLES[gifts.length % GIFT_STYLES.length];
+        const size = 48 + (gifts.length % 3) * 8;
+        gifts.push({
+          gx,
+          gz,
+          size,
+          boxColor: style.boxColor,
+          ribColor: style.ribColor,
+          spawnT: currentTimeSec,
+        });
+        if (gifts.length > MAX_GIFTS) {
+          gifts.shift();
+        }
+        updateGiftHud();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        spawnGiftAt(e.clientX, e.clientY);
+      });
+
+      function render(t) {
+        currentTimeSec = t;
+
+        // Deep festive obsidian background matching the original video contrast
+        const bg = ctx.createRadialGradient(W / 2, H * 0.62, 10, W / 2, H * 0.62, Math.min(W, H) * 0.56);
+        bg.addColorStop(0, 'rgba(245, 158, 11, 0.042)');
+        bg.addColorStop(0.45, 'rgba(10, 12, 22, 0.55)');
+        bg.addColorStop(1, '#020206');
+        ctx.fillStyle = '#020206';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const cam = getCamera(t);
+        const appear = easeOutCubic(smoothstep(0.0, 1.5, t));
+        const treeGrow = smoothstep(0.0, 1.9, t);
+        const tinselReveal = smoothstep(0.55, 1.95, t);
+        const lightsReveal = smoothstep(0.75, 2.2, t);
+        const starScale = easeOutBack(smoothstep(1.15, 2.15, t));
+
+        // Overhead golden volumetric light shafts
+        const starPulse = 0.72 + 0.28 * Math.sin(t * 3.1);
+        drawLightShafts(W / 2, -120, [
+          { angle: 1.57, spread: 0.23, length: H * 0.92, colorStart: 'rgba(253,224,71,0.26)', colorMid: 'rgba(245,158,11,0.08)', alpha: appear * starPulse },
+          { angle: 1.38, spread: 0.09, length: H * 0.80, colorStart: 'rgba(255,255,255,0.16)', colorMid: 'rgba(253,224,71,0.04)', alpha: appear * 0.6 },
+          { angle: 1.76, spread: 0.09, length: H * 0.80, colorStart: 'rgba(255,255,255,0.16)', colorMid: 'rgba(253,224,71,0.04)', alpha: appear * 0.6 },
+        ]);
+
+        const pts = [];
+
+        // 1) Pine Tree & Trunk
+        for (let i = 0; i < treePoints.length; i++) {
+          const tp = treePoints[i];
+          if (1 - tp.u > treeGrow * 1.05) continue;
+          pts.push({
+            x: tp.x, y: tp.y, z: tp.z,
+            char: tp.char, color: tp.color, glow: tp.glow, fontSize: tp.fontSize, alpha: 0.96,
+          });
+        }
+
+        // 2) Golden Tinsel Garlands
+        if (tinselReveal > 0) {
+          for (const tg of tinselGarland) {
+            if (1 - tg.u > treeGrow * 1.05) continue;
             pts.push({
-              x: tp.x,
-              y: tp.y,
-              z: tp.z,
-              char: tp.char,
-              color: tp.color,
-              glow: tp.glow,
-              fontSize: tp.fontSize,
-              alpha: 0.95
+              x: tg.x, y: tg.y, z: tg.z,
+              char: tg.char, color: tg.color, glow: 0, fontSize: 11, alpha: tinselReveal * 0.92,
+            });
+          }
+        }
+
+        // 3) Dual-Helix Fairy Lights
+        if (lightsReveal > 0) {
+          for (const fl of fairyLights) {
+            if (1 - fl.u > treeGrow * 1.05) continue;
+            const tw = 0.55 + 0.45 * Math.sin(t * 6.5 - fl.phase);
+            pts.push({
+              x: fl.x, y: fl.y, z: fl.z,
+              char: tw > 0.72 ? '*' : 'o',
+              color: tw > 0.85 ? '#ffffff' : fl.color,
+              glow: tw > 0.65 ? 0.55 + tw * 0.45 : 0,
+              fontSize: tw > 0.72 ? 15 : 11,
+              alpha: lightsReveal * (0.48 + tw * 0.52),
             });
           }
 
-          // 2) Golden Catenary Tinsel Garland Swags
-          const tinselReveal = smoothstep(2.85, 4.4, t);
-          if (tinselReveal > 0) {
-            for (const tg of tinselGarland) {
-              if (1 - tg.u > treeGrow * 1.05) continue;
-              pts.push({
-                x: tg.x,
-                y: tg.y,
-                z: tg.z,
-                char: tg.char,
-                color: tg.color,
-                glow: 0,
-                fontSize: 11,
-                alpha: tinselReveal * 0.92
-              });
-            }
+          // 4) Glossy Baubles
+          for (const b of baubles) {
+            pts.push({
+              x: b.x, y: b.y, z: b.z,
+              char: '@', color: b.color, glow: 0.68, fontSize: 16, alpha: lightsReveal,
+            });
           }
+        }
 
-          // 3) Dual Helix Fairy Lights
-          const lightsReveal = smoothstep(3.0, 4.6, t);
-          if (lightsReveal > 0) {
-            for (const fl of fairyLights) {
-              if (1 - fl.u > treeGrow * 1.05) continue;
-              const tw = 0.55 + 0.45 * Math.sin(t * 6.5 - fl.phase);
-              pts.push({
-                x: fl.x,
-                y: fl.y,
-                z: fl.z,
-                char: tw > 0.72 ? '*' : 'o',
-                color: tw > 0.85 ? '#ffffff' : fl.color,
-                glow: tw > 0.65 ? 0.55 + tw * 0.45 : 0,
-                fontSize: tw > 0.72 ? 15 : 11,
-                alpha: lightsReveal * (0.48 + tw * 0.52)
-              });
-            }
-          }
-
-          // 4) Glossy Bauble Ornaments
-          if (lightsReveal > 0.2) {
-            for (const b of baubles) {
-              pts.push({
-                x: b.x,
-                y: b.y,
-                z: b.z,
-                char: '@',
-                color: b.color,
-                glow: 0.68,
-                fontSize: 16,
-                alpha: lightsReveal
-              });
-            }
-          }
-
-          // 5) Sculpted 3D Faceted Cross-Plane Bethlehem Star Topper
-          const starScale = easeOutBack(smoothstep(3.4, 4.5, t));
-          if (starScale > 0.02) {
-            const starY = -432;
-            const starAng = -spin + t * 0.38;
-            const rays = 8;
-            for (const pOff of [0, Math.PI / 2]) {
-              const cA = Math.cos(starAng + pOff);
-              const sA = Math.sin(starAng + pOff);
-              for (let r = 0; r < rays; r++) {
-                const a = (r / rays) * Math.PI * 2;
-                const len = r % 2 === 0 ? 78 : 42;
-                for (let s = 1; s <= 5; s++) {
-                  const rad = (s / 5) * len * starScale;
-                  const lx = Math.cos(a - Math.PI / 2) * rad;
-                  const ly = Math.sin(a - Math.PI / 2) * rad;
-                  pts.push({
-                    x: lx * cA,
-                    y: starY + ly,
-                    z: lx * sA,
-                    char: s === 5 ? '*' : s === 1 ? '@' : '+',
-                    color: s <= 2 ? '#ffffff' : '#fde047',
-                    glow: s === 5 || s === 1 ? 0.68 : 0,
-                    fontSize: s === 1 ? 17 : 13
-                  });
-                }
-              }
-            }
-            pts.push({ x: 0, y: starY, z: 0, char: '*', color: '#ffffff', glow: 0.9, fontSize: 24 });
-          }
-
-          // 6) Finer Shaded 3D Gift Boxes with Ribbon Bow Loops
-          const floorY = 315;
-          for (const g of gifts) {
-            if (t < g.spawnT) continue;
-            const age = t - g.spawnT;
-            const pop = easeOutBack(clamp(age / 0.65, 0, 1));
-            const rp = clamp(age / 1.0, 0, 1);
-            if (rp < 1) {
-              drawFloorRing(ctx, g.sx, g.sy, 16 + rp * 95, 6 + rp * 34, 0, g.boxColor, (1 - rp) * 0.8, 3);
-            }
-            const hs = g.size * 0.52 * pop;
-            const boxH = hs * 1.55;
-            const step = 9.5;
-            for (let dx = -hs; dx <= hs; dx += step) {
-              for (let dy = 0; dy <= boxH; dy += step) {
-                for (let dz = -hs; dz <= hs; dz += step) {
-                  const onX = Math.abs(Math.abs(dx) - hs) < step * 0.7;
-                  const onZ = Math.abs(Math.abs(dz) - hs) < step * 0.7;
-                  const onTop = dy > boxH - step * 0.7;
-                  if (!onX && !onZ && !onTop && dy > step * 0.7) continue;
-                  const isRibbon = Math.abs(dx) < 6.5 || Math.abs(dz) < 6.5;
-                  pts.push({
-                    x: g.gx + dx,
-                    y: floorY - dy,
-                    z: g.gz + dz,
-                    char: isRibbon ? '+' : onTop ? '=' : '#',
-                    color: isRibbon ? g.ribColor : g.boxColor,
-                    glow: isRibbon ? 0.52 : 0,
-                    fontSize: 11,
-                    alpha: pop
-                  });
-                }
-              }
-            }
-            // Sculpted ribbon bow loops on box lid
-            for (const ba of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
-              for (let k = 1; k <= 3; k++) {
-                const rad = k * 7.5 * pop;
+        // 5) 3D Faceted Bethlehem Star Topper
+        if (starScale > 0.02) {
+          const starY = -432;
+          const starAng = -cam.yaw + t * 0.38;
+          for (const pOff of [0, Math.PI / 2]) {
+            const cA = Math.cos(starAng + pOff);
+            const sA = Math.sin(starAng + pOff);
+            for (let r = 0; r < 8; r++) {
+              const a = (r / 8) * Math.PI * 2;
+              const len = r % 2 === 0 ? 78 : 42;
+              for (let s = 1; s <= 5; s++) {
+                const rad = (s / 5) * len * starScale;
+                const lx = Math.cos(a - Math.PI / 2) * rad;
+                const ly = Math.sin(a - Math.PI / 2) * rad;
                 pts.push({
-                  x: g.gx + Math.cos(ba) * rad,
-                  y: floorY - boxH - Math.sin((k / 3) * Math.PI) * 14 * pop,
-                  z: g.gz + Math.sin(ba) * rad,
-                  char: '~',
-                  color: g.ribColor,
-                  glow: 0.5,
-                  fontSize: 11,
-                  alpha: pop
+                  x: lx * cA, y: starY + ly, z: lx * sA,
+                  char: s === 5 ? '*' : s === 1 ? '@' : '+',
+                  color: s <= 2 ? '#ffffff' : '#fde047',
+                  glow: s === 5 || s === 1 ? 0.68 : 0,
+                  fontSize: s === 1 ? 17 : 13,
                 });
               }
             }
           }
+          pts.push({ x: 0, y: starY, z: 0, char: '*', color: '#ffffff', glow: 0.9, fontSize: 24 });
+        }
 
-          // 7) Gentle Falling 3D Snowflakes
-          for (const s of snow) {
-            const sy = ((s.y + t * s.vy + 1500) % 1040) - 580;
-            pts.push({
-              x: s.x + Math.sin(t * 1.3 + s.phase) * 24,
-              y: sy,
-              z: s.z,
-              char: s.char,
-              color: '#e0f2fe',
-              glow: 0,
-              fontSize: s.char === '*' ? 13 : 10.5,
-              alpha: appear * 0.8
-            });
+        // 6) Click-Spawned 3D ASCII Gift Boxes with Ribbon Bows & Floor Ripples
+        for (const g of gifts) {
+          const age = Math.max(0, t - g.spawnT);
+          const pop = easeOutBack(clamp(age / 0.58, 0, 1));
+          const rp = clamp(age / 0.95, 0, 1);
+          if (rp < 1) {
+            const gProj = project3D(g.gx, FLOOR_Y, g.gz, cam);
+            if (gProj.visible) {
+              drawFloorRing(
+                gProj.x,
+                gProj.y,
+                (16 + rp * 82) * gProj.scale,
+                (6 + rp * 28) * gProj.scale,
+                g.boxColor,
+                (1 - rp) * 0.85,
+                2.8
+              );
+            }
           }
 
-          drawAscii3D(ctx, pts, cam, { depthFade: true, minDepth: 340, maxDepth: 1180 });
-
-          // Cursor clicking gift spots around tree base
-          if (t >= 4.0 && t <= 10.6) {
-            let cx = gifts[0].sx;
-            let cy = gifts[0].sy;
-            let clicking = false;
-            for (let i = 0; i < gifts.length; i++) {
-              const cur = gifts[i];
-              const next = gifts[i + 1];
-              if (Math.abs(t - cur.spawnT) < 0.14) clicking = true;
-              if (t < gifts[0].spawnT) {
-                const k = easeOutCubic(clamp((t - 4.0) / (gifts[0].spawnT - 4.0), 0, 1));
-                cx = lerp(540, cur.sx, k);
-                cy = lerp(1150, cur.sy, k);
-                break;
+          const hs = g.size * 0.52 * pop;
+          const boxH = hs * 1.55;
+          const step = 9.5;
+          for (let dx = -hs; dx <= hs; dx += step) {
+            for (let dy = 0; dy <= boxH; dy += step) {
+              for (let dz = -hs; dz <= hs; dz += step) {
+                const onX = Math.abs(Math.abs(dx) - hs) < step * 0.7;
+                const onZ = Math.abs(Math.abs(dz) - hs) < step * 0.7;
+                const onTop = dy > boxH - step * 0.7;
+                if (!onX && !onZ && !onTop && dy > step * 0.7) continue;
+                const isRibbon = Math.abs(dx) < 6.5 || Math.abs(dz) < 6.5;
+                pts.push({
+                  x: g.gx + dx,
+                  y: FLOOR_Y - dy,
+                  z: g.gz + dz,
+                  char: isRibbon ? '+' : onTop ? '=' : '#',
+                  color: isRibbon ? g.ribColor : g.boxColor,
+                  glow: isRibbon ? 0.52 : 0,
+                  fontSize: 11,
+                  alpha: pop,
+                });
               }
-              if (next && t >= cur.spawnT && t < next.spawnT) {
-                const k = easeOutCubic(clamp((t - cur.spawnT - 0.12) / (next.spawnT - cur.spawnT - 0.16), 0, 1));
-                cx = lerp(cur.sx, next.sx, k);
-                cy = lerp(cur.sy, next.sy, k) - Math.sin(k * Math.PI) * 32;
-                break;
-              }
-              cx = cur.sx;
-              cy = cur.sy;
             }
-            const cAlpha = smoothstep(4.0, 4.35, t) * (1 - smoothstep(9.8, 10.6, t));
-            drawCursor(ctx, cx, cy, { scale: 1.45, clicking, accent: '#fde047', alpha: cAlpha });
+          }
+          for (const ba of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+            for (let k = 1; k <= 3; k++) {
+              const rad = k * 7.5 * pop;
+              pts.push({
+                x: g.gx + Math.cos(ba) * rad,
+                y: FLOOR_Y - boxH - Math.sin((k / 3) * Math.PI) * 14 * pop,
+                z: g.gz + Math.sin(ba) * rad,
+                char: '~',
+                color: g.ribColor,
+                glow: 0.5,
+                fontSize: 11,
+                alpha: pop,
+              });
+            }
           }
         }
-      });
+
+        // 7) Falling 3D Snowflakes
+        for (const s of snow) {
+          const sy = ((s.y + t * s.vy + 1500) % 1080) - 600;
+          pts.push({
+            x: s.x + Math.sin(t * 1.3 + s.phase) * 24,
+            y: sy,
+            z: s.z,
+            char: s.char,
+            color: '#e0f2fe',
+            glow: 0,
+            fontSize: s.char === '*' ? 13 : 10.5,
+            alpha: appear * 0.82,
+          });
+        }
+
+        drawAscii3D(pts, cam);
+      }
+
+      window.__spawnGiftAt = spawnGiftAt;
+      window.__setTimeForTest = (tSec) => {
+        testModeTime = Number(tSec);
+        render(testModeTime);
+      };
+
+      function loop(now) {
+        const t = testModeTime !== null ? testModeTime : (now - startMs) / 1000;
+        render(t);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
     })();
-  
   </script>
 </body>
 </html>
